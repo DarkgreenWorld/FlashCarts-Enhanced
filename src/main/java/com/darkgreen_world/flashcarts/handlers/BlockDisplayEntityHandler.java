@@ -90,6 +90,7 @@ public class BlockDisplayEntityHandler {
                     PositionPath.of(displayEntity.position()),
                     displayEntity.getXRot(),
 					displayEntity.getYRot(),
+                    displayEntity.getYHeadRot(),
                     true
                 )
             );

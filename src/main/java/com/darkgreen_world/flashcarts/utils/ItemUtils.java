@@ -2,8 +2,10 @@ package com.darkgreen_world.flashcarts.utils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -17,6 +19,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public abstract class ItemUtils {
+
+    // 26.4 keeps block sounds per material instead of as single constants such as METAL_PLACE
+    public static final SoundEvent METAL_PLACE = SoundEvents.METAL.placeSound().map(Holder::value).orElse(null);
 
     public static boolean isRails(ItemStack item) {
         return item.is(ItemTags.RAILS);

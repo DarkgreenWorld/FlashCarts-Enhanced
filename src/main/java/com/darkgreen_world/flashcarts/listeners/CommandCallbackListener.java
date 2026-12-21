@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import com.darkgreen_world.flashcarts.config.ConfigDialog;
@@ -16,7 +17,7 @@ public class CommandCallbackListener implements CommandRegistrationCallback, Com
     @Override
     public void register(@NonNull CommandDispatcher<CommandSourceStack> dispatcher, @NonNull CommandBuildContext context, Commands.@NonNull CommandSelection selection) {
         dispatcher.register(Commands.literal("flashcarts")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("config").executes(this)));
     }
 

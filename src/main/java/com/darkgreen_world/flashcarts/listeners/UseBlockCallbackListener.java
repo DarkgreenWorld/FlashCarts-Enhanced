@@ -93,7 +93,7 @@ public class UseBlockCallbackListener implements UseBlockCallback {
                     prf, i,
                     player.getItemInHand(interactionHand).getItem()
                 );
-                boolean placed = ItemUtils.place(rail, player, pos, SoundEvents.METAL_PLACE);
+                boolean placed = ItemUtils.place(rail, player, pos, ItemUtils.METAL_PLACE);
                 if (!placed) break;
             }
         }

@@ -5,7 +5,7 @@ import com.mojang.serialization.MapCodec;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.util.StringRepresentable;
 import com.darkgreen_world.flashcarts.Flashcarts;
 import org.jspecify.annotations.NonNull;
@@ -24,7 +24,7 @@ public record ConfigResourceCondition(Option option) implements ResourceConditio
     }
 
     @Override
-    public boolean test(RegistryOps.@Nullable RegistryInfoLookup registryInfoLookup) {
+    public boolean test(HolderGetter.@Nullable Provider registryLookup) {
         return switch (option) {
             case CHEAPER_RECIPES -> Flashcarts.config.areCheaperRecipesEnabled();
             case EXPRESS_RECIPES -> Flashcarts.config.areExpressRecipesEnabled();

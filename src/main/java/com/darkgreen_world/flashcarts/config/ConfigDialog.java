@@ -2,7 +2,7 @@ package com.darkgreen_world.flashcarts.config;
 
 import com.darkgreen_world.flashcarts.Flashcarts;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -73,7 +73,7 @@ public class ConfigDialog {
 
 	// Applies the values sent by a page, if any, and shows the menu again.
 	public static void handle(ServerPlayer player, Optional<Tag> payload) {
-		if (!Commands.LEVEL_GAMEMASTERS.check(player.permissions())) return;
+		if (!CommandPermissionLevels.LEVEL_GAMEMASTERS.check(player.permissions())) return;
 		if (payload.orElse(null) instanceof CompoundTag values && !values.isEmpty()) save(player, values);
 		open(player);
 	}

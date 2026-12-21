@@ -3,6 +3,7 @@ package com.darkgreen_world.flashcarts.client;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -23,13 +24,19 @@ public class ModMenuIntegration implements ModMenuApi, ConfigScreenFactory<Scree
 	public Screen create(Screen parent) {
 		var minecraft = Minecraft.getInstance();
 		var connection = minecraft.getConnection();
-		if (connection != null && connection.getCommands().getRoot().getChild("flashcarts") != null) {
+		if (connection != null && hasConfigCommand(connection)) {
 			connection.sendCommand("flashcarts config");
 		} else {
 			SystemToast.add(minecraft.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
 					Component.translatable("flash_carts.config.title_client"), Component.translatable("flash_carts.config.unavailable"));
 		}
 		return null;
+	}
+
+	// The server only sends the commands the player may run, so this is true for operators on a server with the mod.
+	private static boolean hasConfigCommand(ClientPacketListener connection) {
+		var parse = connection.commandSuggestions().parse("flashcarts config", connection.getSuggestionsProvider()).parseResults();
+		return parse.getExceptions().isEmpty() && !parse.getReader().canRead() && parse.getContext().getCommand() != null;
 	}
 
 }

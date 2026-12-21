@@ -1,9 +1,30 @@
 pluginManagement {
     repositories {
+        mavenLocal()
+        maven {
+            name = 'Aliyun Public'
+            url = 'https://maven.aliyun.com/repository/public'
+        }
+        maven {
+            name = 'Aliyun Gradle Plugin'
+            url = 'https://maven.aliyun.com/repository/gradle-plugin'
+        }
         maven {
             name = 'Fabric'
             url = 'https://maven.fabricmc.net/'
+            content {
+                includeGroupAndSubgroups('net.fabricmc')
+            }
         }
-        gradlePluginPortal()
+        gradlePluginPortal {
+            content {
+                excludeGroupAndSubgroups('net.fabricmc')
+            }
+        }
+        mavenCentral {
+            content {
+                excludeGroupAndSubgroups('net.fabricmc')
+            }
+        }
     }
 }

@@ -1,5 +1,5 @@
 plugins {
-    id "com.modrinth.minotaur" version "2.+"
+    //id "com.modrinth.minotaur" version "2.+"
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
@@ -34,16 +34,19 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     // Fzzy Config
     //implementation "me.fzzyhmstrs:fzzy_config:${project.fzzy_config_version}"
-    implementation include("eu.pb4:polymer-virtual-entity:0.18.2+26.3")
-    implementation include("xyz.nucleoid:server-translations-api:3.2.0+26.3")
-    compileOnly "maven.modrinth:modmenu:21.0.0"
-    localRuntime "maven.modrinth:modmenu:21.0.0"
+    implementation include("eu.pb4:polymer-virtual-entity:${project.polymer_version}")
+    implementation include("xyz.nucleoid:server-translations-api:${project.server_translations_api_version}")
+    compileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+    localRuntime "maven.modrinth:modmenu:${project.modmenu_version}"
 }
 
 processResources {
     inputs.property "version", project.version
     inputs.property "minecraft_version", project.minecraft_version
     inputs.property "loader_version", project.loader_version
+    inputs.property "polymer_version", project.polymer_version
+    inputs.property "server_translations_api_version", project.server_translations_api_version
+    inputs.property "modmenu_version", project.modmenu_version
     filteringCharset "UTF-8"
 
     filesMatching("fabric.mod.json") {
