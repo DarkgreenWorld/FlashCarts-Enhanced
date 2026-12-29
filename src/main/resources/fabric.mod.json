@@ -26,6 +26,6 @@
     "fabric-api": "*",
     "polymer-virtual-entity": "*",
     "server_translations_api": "*",
-    "minecraft": "${minecraft_version}"
+    "minecraft": ">=${minecraft_version}"
   }
 }

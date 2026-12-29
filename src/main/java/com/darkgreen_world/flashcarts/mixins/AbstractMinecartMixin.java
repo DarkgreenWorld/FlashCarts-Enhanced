@@ -1,19 +1,31 @@
 package com.darkgreen_world.flashcarts.mixins;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.entity.vehicle.minecart.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.darkgreen_world.flashcarts.Flashcarts;
 import com.darkgreen_world.flashcarts.utils.ExpressUtils;
@@ -23,9 +35,14 @@ import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractMinecart.class)
 public abstract class AbstractMinecartMixin extends VehicleEntity {
+
+	@Shadow
+	@Final
+	private static ImmutableMap<Pose, ImmutableList<Integer>> POSE_DISMOUNT_HEIGHTS;
 
 	@Unique
 	private final AbstractMinecart self = (AbstractMinecart) (Object) this;
@@ -154,6 +171,93 @@ public abstract class AbstractMinecartMixin extends VehicleEntity {
 	@WrapMethod(method = "useExperimentalMovement")
 	private static boolean forceExperimentalMovement(Level level, Operation<Boolean> original) {
 		return true;
+	}
+
+	@Inject(method = "getDismountLocationForPassenger", at = @At("HEAD"), cancellable = true)
+	private void flashcarts$dismountSideways(LivingEntity passenger, CallbackInfoReturnable<Vec3> cir) {
+		Direction dir = flashcarts$dismountDirection();
+		if (dir.getAxis() == Direction.Axis.Y) {
+			return;
+		}
+
+		Direction right = dir.getClockWise();
+		Direction left = right.getOpposite();
+		Direction back = dir.getOpposite();
+		int[][] sideOffsets = new int[][]{
+			{right.getStepX(), right.getStepZ()},
+			{left.getStepX(), left.getStepZ()},
+			{back.getStepX() + right.getStepX(), back.getStepZ() + right.getStepZ()},
+			{back.getStepX() + left.getStepX(), back.getStepZ() + left.getStepZ()},
+			{dir.getStepX() + right.getStepX(), dir.getStepZ() + right.getStepZ()},
+			{dir.getStepX() + left.getStepX(), dir.getStepZ() + left.getStepZ()}
+		};
+
+		BlockPos basePos = blockPosition();
+		BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+		Level level = level();
+
+		for (Pose pose : passenger.getDismountPoses()) {
+			ImmutableList<Integer> heights = POSE_DISMOUNT_HEIGHTS.get(pose);
+			if (heights == null) {
+				continue;
+			}
+			EntityDimensions dimensions = passenger.getDimensions(pose);
+			float halfWidth = Math.min(dimensions.width(), 1.0F) / 2.0F;
+			AABB localBox = new AABB(-halfWidth, 0.0, -halfWidth, halfWidth, dimensions.height(), halfWidth);
+
+			for (int yOffset : heights) {
+				for (int[] offset : sideOffsets) {
+					mutablePos.set(basePos.getX() + offset[0], basePos.getY() + yOffset, basePos.getZ() + offset[1]);
+					double floorHeight = level.getBlockFloorHeight(
+						DismountHelper.nonClimbableShape(level, mutablePos),
+						() -> DismountHelper.nonClimbableShape(level, mutablePos.below())
+					);
+					if (!DismountHelper.isBlockFloorValid(floorHeight)) {
+						continue;
+					}
+					Vec3 target = Vec3.upFromBottomCenterOf(mutablePos, floorHeight);
+					if (DismountHelper.canDismountTo(level, passenger, localBox.move(target))) {
+						passenger.setPose(pose);
+						cir.setReturnValue(target);
+						return;
+					}
+				}
+			}
+		}
+	}
+
+	@Unique
+	private Direction flashcarts$dismountDirection() {
+		Vec3 mv = getDeltaMovement();
+		if (mv.horizontalDistanceSqr() > 1.0E-6) {
+			return Direction.getApproximateNearest(mv.x, 0.0, mv.z);
+		}
+
+		Level level = level();
+		BlockPos railPos = blockPosition();
+		BlockState state = level.getBlockState(railPos);
+		if (!(state.getBlock() instanceof BaseRailBlock)) {
+			state = level.getBlockState(railPos.below());
+		}
+		if (state.getBlock() instanceof BaseRailBlock rail) {
+			RailShape shape = state.getValue(rail.getShapeProperty());
+			switch (shape) {
+				case NORTH_SOUTH, ASCENDING_NORTH, ASCENDING_SOUTH -> {
+					return Direction.NORTH;
+				}
+				case EAST_WEST, ASCENDING_EAST, ASCENDING_WEST -> {
+					return Direction.EAST;
+				}
+				default -> {
+				}
+			}
+		}
+
+		if (behavior instanceof NewMinecartBehavior) {
+			return self.getDirection().getClockWise();
+		}
+
+		return self.getMotionDirection();
 	}
 
 }
